@@ -46,6 +46,13 @@ public:
         to_ = target;
         elapsed_ = 0.0f;
     }
+    // The same with a new duration (a safety sensor opens faster than a key).
+    void startTowards(float target, float duration) {
+        duration_ = duration;
+        from_ = value();
+        to_ = target;
+        elapsed_ = 0.0f;
+    }
     void jumpTo(float value) {
         from_ = to_ = value;
         elapsed_ = duration_;

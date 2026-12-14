@@ -122,7 +122,29 @@ constexpr float kWheelRadius = 0.5f;
 float phase(float t, float a, float b) { return easeInOut((t - a) / (b - a)); }
 }  // namespace
 
-void DockingMotion::update(float dt) { time_ = std::fmod(time_ + dt, kDockingCycle); }
+void DockingMotion::reset() {
+    time_ = 0.0f;
+    sensorHold_ = 0.0f;
+    sensorDoor_.jumpTo(0.0f);
+}
+
+bool DockingMotion::truckMoving() const {
+    return time_ < kReverseEnd || (time_ >= kDoorDownEnd && time_ < kDriveOffEnd) ||
+           time_ > kDockingCycle - 0.5f;  // about to reverse again
+}
+
+bool DockingMotion::reversing() const { return time_ < kReverseEnd || time_ > kDockingCycle - 0.5f; }
+
+void DockingMotion::update(float dt, bool pathBlocked, bool atDoor) {
+    // The truck waits while someone is in its way; loading goes on as usual.
+    if (!(pathBlocked && truckMoving())) time_ = std::fmod(time_ + dt, kDockingCycle);
+
+    // Door sensor: roll up fast, stay up a moment after the visitor has gone.
+    sensorHold_ = atDoor ? kSensorHoldSeconds : std::max(0.0f, sensorHold_ - dt);
+    const float want = sensorHold_ > 0.0f ? 1.0f : 0.0f;
+    if (want != sensorDoor_.target()) sensorDoor_.startTowards(want, want > 0.0f ? kSensorOpenSeconds : 2.0f);
+    sensorDoor_.update(dt);
+}
 
 float DockingMotion::truckOffset() const {
     if (time_ < kReverseEnd) return lerp(kApproachDistance, 0.0f, phase(time_, 0.0f, kReverseEnd));
@@ -132,7 +154,9 @@ float DockingMotion::truckOffset() const {
 
 float DockingMotion::wheelDegrees() const { return truckOffset() / kWheelRadius * kRadToDeg; }
 
-float DockingMotion::doorOpen() const {
+float DockingMotion::doorOpen() const { return std::max(cycleDoorOpen(), sensorDoor_.value()); }
+
+float DockingMotion::cycleDoorOpen() const {
     if (time_ < kLipUpEnd) return phase(time_, kReverseEnd, kDoorUpEnd);
     return 1.0f - phase(time_, kLipUpEnd, kDoorDownEnd);
 }
@@ -140,6 +164,16 @@ float DockingMotion::doorOpen() const {
 float DockingMotion::lipDegrees() const {
     if (time_ < kLoadingEnd) return lerp(kLipHanging, kLipOnTrailer, phase(time_, kDoorUpEnd, kLipDownEnd));
     return lerp(kLipOnTrailer, kLipHanging, phase(time_, kLoadingEnd, kLipUpEnd));
+}
+
+// ================================================================ barrier
+
+void BarrierMotion::update(float dt, bool someoneThere) {
+    hold_ = someoneThere ? kHoldSeconds : std::max(0.0f, hold_ - dt);
+    const bool sensor = hold_ > 0.0f;
+    const float want = (manualOpen_ || sensor) ? kOpenDegrees : 0.0f;
+    if (want != boom_.target()) boom_.startTowards(want, sensor && want > 0.0f ? kSensorSeconds : kSeconds);
+    boom_.update(dt);
 }
 
 // ================================================================ drone

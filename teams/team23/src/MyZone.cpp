@@ -24,6 +24,7 @@
 //                    L  display list on/off (compare draw() times with F3)
 //                    V  show/hide the hand-computed vertex marker (phase 1 report)
 
+#include <algorithm>
 #include <cmath>
 
 #include <citylab/CityLab.h>
@@ -72,6 +73,25 @@ constexpr float kGatehouseViewMargin = 15.0f;
 bool viewerNear(const glm::vec3& eye, const glm::vec3& centre, float halfX, float halfZ, float margin) {
     return std::fabs(eye.x - centre.x) < halfX + margin && std::fabs(eye.z - centre.z) < halfZ + margin;
 }
+
+// A presence sensor: a box on the ground (plot-local x/z, eye height range)
+// that reports someone in it now or within `lead` seconds at their speed, so
+// a moving part has time to get out of the way of a walking (7 m/s) or
+// running (16 m/s) visitor.
+struct SensorZone {
+    float x0, x1, z0, z1, eyeMin, eyeMax;
+    bool sees(const glm::vec3& eye, const glm::vec3& velocity, float lead) const {
+        if (eye.y < eyeMin || eye.y > eyeMax) return false;
+        for (int k = 0; k <= 4; ++k) {
+            const glm::vec3 p = eye + velocity * (lead * 0.25f * static_cast<float>(k));
+            if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) return true;
+        }
+        return false;
+    }
+};
+
+constexpr float kSensorLead = 1.0f;     // seconds of look-ahead
+constexpr float kTeleportSpeed = 40.0f;  // faster than this is a camera jump, not walking
 
 void place(const Placement& p) {
     glTranslatef(p.x, p.y, p.z);
@@ -130,13 +150,25 @@ public:
     }
 
     void update(const Frame& frame) override {
+        // The viewer's speed, for the safety sensors.
+        const glm::vec3 eye = frame.cameraPosition;
+        glm::vec3 velocity(0.0f);
+        if (frame.dt > 0.0f && haveEye_) velocity = (eye - lastEye_) / frame.dt;
+        velocity.y = 0.0f;
+        if (glm::length(velocity) > kTeleportSpeed) velocity = glm::vec3(0.0f);
+        lastEye_ = eye;
+        haveEye_ = true;
+        const bool atBarrier = barrierZone().sees(eye, velocity, kSensorLead);
+        const bool atDoor = dockDoorZone().sees(eye, velocity, kSensorLead);
+        const bool inTruckPath = docking_.truckMoving() && truckPathZone().sees(eye, velocity, kSensorLead);
+
         float remaining = frame.dt;
         while (remaining > 0.0f) {  // split a long frame so the Euler steps stay small
             const float dt = remaining > kMaxStep ? kMaxStep : remaining;
             remaining -= dt;
             crane_.update(dt);
-            docking_.update(dt);
-            barrier_.update(dt);
+            docking_.update(dt, inTruckPath, atDoor);
+            barrier_.update(dt, atBarrier);
             drone_.update(dt);
             sprinklers_.update(dt);
             flags_.update(dt);
@@ -148,7 +180,31 @@ public:
         }
     }
 
+    // Where the barrier boom swings: from the post to its tip, either side of it.
+    SensorZone barrierZone() const {
+        const glm::vec3 pivot = layout_.gatehouse.position + glm::vec3(-2.6f, 0.0f, 0.5f);
+        return {pivot.x - 6.2f, pivot.x + 0.4f, pivot.z - 2.5f, pivot.z + 2.5f, -1.0f, 4.0f};
+    }
+    // In front of and behind the bay 5 roller door, at dock height.
+    SensorZone dockDoorZone() const {
+        const Warehouse& w = layout_.warehouse;
+        const float x = w.position.x + bayCenterX(w, layout_.animatedBay), z = w.position.z + 0.5f * w.depth;
+        const float half = 0.5f * kDockDoorWidth + 0.4f, F = w.platformHeight;
+        return {x - half, x + half, z - 3.0f, z + 3.0f, F + 0.8f, F + 3.5f};
+    }
+    // The truck's body and the ground just ahead of it, for walkers on the yard.
+    SensorZone truckPathZone() const {
+        const Warehouse& w = layout_.warehouse;
+        const float x = w.position.x + bayCenterX(w, layout_.animatedBay);
+        const float dock = w.position.z + 0.5f * w.depth + w.platformDepth + 0.05f;
+        const float rear = dock + docking_.truckOffset(), half = 0.5f * kTruckWidth + 0.6f;
+        const float z0 = docking_.reversing() ? std::max(dock, rear - 3.0f) : rear;
+        const float z1 = rear + kTruckLength + (docking_.reversing() ? 0.0f : 3.0f);
+        return {x - half, x + half, z0, z1, -1.0f, 2.6f};
+    }
+
     void reset() override {
+        haveEye_ = false;
         crane_.reset();
         docking_.reset();
         barrier_.reset();
@@ -340,6 +396,8 @@ private:
     bool showPath_ = false;
     float elapsed_ = 0.0f;
     bool dropsLogged_ = false;
+    glm::vec3 lastEye_{0.0f};
+    bool haveEye_ = false;
 
     CraneMotion crane_;
     DockingMotion docking_;

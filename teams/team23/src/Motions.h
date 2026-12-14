@@ -47,37 +47,58 @@ private:
 // A truck reverses into dock bay 5; then the roller door opens and the
 // leveller lip swings down onto the trailer; after loading everything runs
 // backwards and the truck drives off. One cycle, driven by time.
+//
+// Safety sensors, as on a real dock: the truck stops while someone stands in
+// its path, and the roller door rolls up when someone walks to it (and stays
+// up while they are under it), so neither ever moves through the visitor.
 class DockingMotion {
 public:
     static constexpr float kApproachDistance = 12.5f;  // metres from the dock when away
-    void reset() { time_ = 0.0f; }
-    void update(float dt);
+    static constexpr float kSensorOpenSeconds = 0.8f;  // door: sensor -> fully up
+    static constexpr float kSensorHoldSeconds = 1.5f;  // door stays up after the visitor left
+    void reset();
+    // pathBlocked: someone is in the truck's path; atDoor: someone is at the roller door.
+    void update(float dt, bool pathBlocked = false, bool atDoor = false);
 
     float truckOffset() const;     // 0 = docked, kApproachDistance = away
     float wheelDegrees() const;    // rolling without slipping
     float doorOpen() const;        // 0 closed .. 1 rolled up
     float lipDegrees() const;      // about the hinge: 70 hanging, -5 on the trailer
+    bool truckMoving() const;      // reversing or driving off (or about to)
+    bool reversing() const;        // moving towards the dock (else away from it)
 
 private:
+    float cycleDoorOpen() const;
     float time_ = 0.0f;
+    float sensorHold_ = 0.0f;
+    EasedTransition sensorDoor_{0.0f, kSensorOpenSeconds};
 };
 
 // ------------------------------------------------------- barrier at the gate
 // B opens / closes the boom with an eased 80-degree turn about its pivot.
-// It starts closed, like a real security gate: the boom is solid (its collider
-// covers the plane it turns in), and visitors walk in through the exit lane,
-// which has no barrier.
+// It starts closed. A presence sensor (like the loop and photo-eye of a real
+// barrier) lifts it quickly when someone comes to it and keeps it up until
+// they have passed, so the boom never goes through a visitor; then it goes
+// back to what B asked for.
 class BarrierMotion {
 public:
     static constexpr float kOpenDegrees = 80.0f;
     static constexpr float kSeconds = 2.0f;
-    void reset() { boom_ = EasedTransition(0.0f, kSeconds); }
-    void toggle() { boom_.startTowards(boom_.target() > 0.0f ? 0.0f : kOpenDegrees); }
-    void update(float dt) { boom_.update(dt); }
+    static constexpr float kSensorSeconds = 1.0f;
+    static constexpr float kHoldSeconds = 1.5f;
+    void reset() {
+        boom_ = EasedTransition(0.0f, kSeconds);
+        manualOpen_ = false;
+        hold_ = 0.0f;
+    }
+    void toggle() { manualOpen_ = !manualOpen_; }
+    void update(float dt, bool someoneThere = false);
     float angleDegrees() const { return boom_.value(); }
 
 private:
     EasedTransition boom_{0.0f, kSeconds};
+    bool manualOpen_ = false;
+    float hold_ = 0.0f;  // seconds the sensor still keeps the boom up
 };
 
 // ------------------------------------------------------- delivery drone

@@ -7,9 +7,12 @@
 // one box from the ground up, floors and stairs are boxes you stand on, and
 // furniture gets one box per group. Only water (the sprinklers) has none.
 //
-// Colliders are fixed: the city takes them once, in init(). Moving objects
-// therefore get a box over the whole space they move through (the barrier's
-// plane, the docking truck's lane), like the safety zone painted round them.
+// Colliders are fixed: the city takes them once, in init(), and cannot move or
+// remove them. So a moving part gets a box only where it always is (the
+// barrier post, the stretch of lane the docking truck never leaves); the rest
+// of its path stays walkable, and MyZone's safety sensors make the part wait
+// or open for the visitor instead (the boom lifts, the truck stops, the roller
+// door rolls up), so it never moves through anyone.
 
 #include "Interiors.h"
 
@@ -44,14 +47,15 @@ void warehouse(Collector& c, const Layout& l) {
 
     // The hall floor and the loading dock: one box you stand on, 1.2 m up.
     c.add(o + glm::vec3(-0.5f * W, 0.0f, -0.5f * D), o + glm::vec3(0.5f * W, F, 0.5f * D + w.platformDepth));
-    // Walls. In the street wall the open dock doors and the personnel door
-    // are passable; the closed doors (bays 2 and 5) are solid.
+    // Walls. In the street wall the open dock doors, the bay 5 roller door
+    // (its sensor rolls it up for anyone who comes) and the personnel door
+    // are passable; the closed door of bay 2 is solid.
     c.add(o + glm::vec3(-0.5f * W, 0.0f, -0.5f * D), o + glm::vec3(0.5f * W, H, -0.5f * D + T));
     c.add(o + glm::vec3(-0.5f * W, 0.0f, -0.5f * D), o + glm::vec3(-0.5f * W + T, H, 0.5f * D));
     c.add(o + glm::vec3(0.5f * W - T, 0.0f, -0.5f * D), o + glm::vec3(0.5f * W, H, 0.5f * D));
     std::vector<Span2> open;
     for (int i = 0; i < static_cast<int>(w.bays.size()); ++i) {
-        if (!w.bays[i].truckDocked) continue;
+        if (!w.bays[i].truckDocked && i != l.animatedBay) continue;
         const float x = bayCenterX(w, i);
         open.push_back({x - 0.5f * kDockDoorWidth, F, x + 0.5f * kDockDoorWidth, F + kDockDoorHeight});
     }
@@ -85,9 +89,12 @@ void warehouse(Collector& c, const Layout& l) {
 
     c.parts(warehouseInterior(w), o);
 
-    // The docking truck at bay 5: its whole lane, from the dock to where it waits.
+    // The docking truck at bay 5 is 16.6 m long and moves 12.5 m, so the 4.1 m
+    // of lane between those is under some part of it all the time: solid.
+    // The rest of the lane is free; the truck stops for anyone in its path.
     const float bx = o.x + bayCenterX(w, l.animatedBay), dock = zr1 + 0.05f;
-    c.add({bx - 0.5f * kTruckWidth, 0.0f, dock}, {bx + 0.5f * kTruckWidth, 4.0f, dock + DockingMotion::kApproachDistance + kTruckLength});
+    c.add({bx - 0.5f * kTruckWidth, 0.0f, dock + DockingMotion::kApproachDistance},
+          {bx + 0.5f * kTruckWidth, 4.0f, dock + kTruckLength});
 }
 
 void office(Collector& c, const Layout& l) {
@@ -131,11 +138,10 @@ void gatehouse(Collector& c, const Layout& l) {
     c.add(g + glm::vec3(kBoothX1, b, kBoothDoorZ1 - 0.02f), g + glm::vec3(kBoothX1 + 0.92f, b + 2.1f, kBoothDoorZ1 + 0.07f));  // open door
     c.parts(gatehouseInterior(), g);
 
-    // Barrier post and boom. The boom turns in the plane z = pivot; its box
-    // covers that plane from the post to the tip, closed or open.
+    // Barrier post with the counterweight on top. The boom itself moves, so it
+    // has no box: its sensor lifts it for walkers.
     const glm::vec3 pivot = g + glm::vec3(-2.6f, 1.15f, 0.5f);
-    c.add({pivot.x - 0.225f, 0.0f, pivot.z - 0.225f}, {pivot.x + 0.225f, b + 1.0f, pivot.z + 0.225f});
-    c.add({pivot.x - 0.3f - 5.6f, 0.0f, pivot.z - 0.08f}, {pivot.x + 0.5f, pivot.y + 5.9f, pivot.z + 0.08f});
+    c.add({pivot.x - 0.225f, 0.0f, pivot.z - 0.225f}, {pivot.x + 0.55f, pivot.y + 0.2f, pivot.z + 0.225f});
     // Stop sign and the bollards on the island nose.
     c.add(g + glm::vec3(-2.7f, 0.0f, 3.5f), g + glm::vec3(-2.5f, 2.4f, 3.7f));
     for (int i = 0; i < 3; ++i) c.add(g + glm::vec3(-2.12f + 2.0f * i, 0.0f, 4.08f), g + glm::vec3(-1.88f + 2.0f * i, 1.05f, 4.32f));
