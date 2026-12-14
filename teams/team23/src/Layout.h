@@ -65,7 +65,6 @@ struct Office {
 
 struct Gatehouse {
     glm::vec3 position;
-    float barrierOpenDegrees;  // the boom, about its pivot
 };
 
 struct GantryCrane {
@@ -73,9 +72,11 @@ struct GantryCrane {
     float span;        // between the leg frames, along x
     float legSpacing;  // between the legs of one frame, along z
     float height;
-    float trolleyX;
-    float spreaderY;
-    int containerColour;
+    int containerColour;  // the box the crane carries
+};
+
+struct Flagpole {
+    float x, z;
 };
 
 struct WaterTower {
@@ -102,6 +103,13 @@ struct Layout {
     std::vector<VehicleSlot> trucks;
     std::vector<VehicleSlot> cars;
     std::vector<Placement> trees, floodlights, pallets, benches, flowerBeds;
+
+    // Phase 2: what moves
+    int animatedBay = 5;                 // the dock bay the docking truck uses
+    std::vector<glm::vec3> droneWaypoints;
+    std::vector<glm::vec3> sprinklerNozzles;
+    std::vector<float> sprinklerYaws;    // centre of each sweep, degrees (0 = +z)
+    std::vector<Flagpole> flagpoles;
 
     // Painted lines on the ground: x0, z0, x1, z1 rectangles.
     std::vector<Rect> whiteLines, yellowLines;

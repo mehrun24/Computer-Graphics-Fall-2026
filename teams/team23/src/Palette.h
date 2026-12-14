@@ -10,6 +10,8 @@ struct Rgb {
 };
 
 inline void paint(const Rgb& c) { glColor3f(c.r, c.g, c.b); }
+// Translucent paint for glass; drawn in the last pass with blending on.
+inline void paintGlass(const Rgb& c, float alpha) { glColor4f(c.r, c.g, c.b, alpha); }
 
 namespace palette {
 // Ground
@@ -46,6 +48,26 @@ constexpr Rgb leavesLight{0.40f, 0.62f, 0.28f};
 constexpr Rgb palletWood{0.72f, 0.56f, 0.36f};
 constexpr Rgb cardboard{0.76f, 0.62f, 0.42f};
 constexpr Rgb wrapFilm{0.88f, 0.90f, 0.92f};
+
+// Interiors
+constexpr Rgb floorConcrete{0.50f, 0.50f, 0.49f};
+constexpr Rgb terrazzo{0.60f, 0.58f, 0.54f};
+constexpr Rgb carpet{0.36f, 0.40f, 0.46f};
+constexpr Rgb ceiling{0.90f, 0.90f, 0.88f};
+constexpr Rgb lightPanel{1.0f, 0.98f, 0.90f};
+constexpr Rgb rackOrange{0.90f, 0.42f, 0.10f};
+constexpr Rgb rackBlue{0.14f, 0.30f, 0.56f};
+constexpr Rgb deskTop{0.86f, 0.84f, 0.80f};
+constexpr Rgb woodTop{0.62f, 0.44f, 0.28f};
+constexpr Rgb parquet{0.44f, 0.32f, 0.22f};
+constexpr Rgb chairFabric{0.16f, 0.18f, 0.22f};
+constexpr Rgb sofaFabric{0.30f, 0.42f, 0.58f};
+constexpr Rgb screen{0.06f, 0.08f, 0.12f};
+constexpr Rgb screenGlow{0.30f, 0.62f, 0.86f};
+constexpr Rgb potClay{0.62f, 0.36f, 0.24f};
+constexpr Rgb stairStone{0.70f, 0.70f, 0.68f};
+constexpr Rgb railSteel{0.45f, 0.47f, 0.50f};
+constexpr Rgb safetyGreen{0.10f, 0.55f, 0.30f};
 
 // Shipping-container colours, picked by index.
 constexpr Rgb containers[] = {

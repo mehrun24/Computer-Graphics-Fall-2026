@@ -23,7 +23,8 @@ void drawContainer(float length, const Rgb& colour);
 
 // A semi-trailer truck. The origin is under the trailer's rear doors and the
 // cab points to +z, so a truck backed into a dock needs only a translation.
-void drawTruck(const Rgb& cab);
+// wheelDegrees turns every wheel about its axle (it rolls when the truck moves).
+void drawTruck(const Rgb& cab, float wheelDegrees = 0.0f);
 
 // A car, 4.4 m long, nose towards +z.
 void drawCar(const Rgb& body);

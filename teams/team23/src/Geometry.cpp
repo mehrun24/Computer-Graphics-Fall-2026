@@ -1,5 +1,7 @@
 #include "Geometry.h"
 
+#include <algorithm>
+#include <utility>
 #include <cmath>
 
 namespace team23 {
@@ -51,6 +53,123 @@ void scaledBox(float sx, float sy, float sz) {
     glScalef(sx, sy, sz);
     shapes::box(1.0f, 1.0f, 1.0f);
     glPopMatrix();
+}
+
+namespace {
+bool gBatchOpen = false;
+
+// The 6 faces of an axis-aligned box as quads, counter-clockwise from outside.
+void boxFaces(const glm::vec3& a, const glm::vec3& b) {
+    glNormal3f(0.0f, 0.0f, 1.0f);
+    glVertex3f(a.x, a.y, b.z); glVertex3f(b.x, a.y, b.z); glVertex3f(b.x, b.y, b.z); glVertex3f(a.x, b.y, b.z);
+    glNormal3f(0.0f, 0.0f, -1.0f);
+    glVertex3f(b.x, a.y, a.z); glVertex3f(a.x, a.y, a.z); glVertex3f(a.x, b.y, a.z); glVertex3f(b.x, b.y, a.z);
+    glNormal3f(1.0f, 0.0f, 0.0f);
+    glVertex3f(b.x, a.y, b.z); glVertex3f(b.x, a.y, a.z); glVertex3f(b.x, b.y, a.z); glVertex3f(b.x, b.y, b.z);
+    glNormal3f(-1.0f, 0.0f, 0.0f);
+    glVertex3f(a.x, a.y, a.z); glVertex3f(a.x, a.y, b.z); glVertex3f(a.x, b.y, b.z); glVertex3f(a.x, b.y, a.z);
+    glNormal3f(0.0f, 1.0f, 0.0f);
+    glVertex3f(a.x, b.y, b.z); glVertex3f(b.x, b.y, b.z); glVertex3f(b.x, b.y, a.z); glVertex3f(a.x, b.y, a.z);
+    glNormal3f(0.0f, -1.0f, 0.0f);
+    glVertex3f(a.x, a.y, a.z); glVertex3f(b.x, a.y, a.z); glVertex3f(b.x, a.y, b.z); glVertex3f(a.x, a.y, b.z);
+}
+
+// Opens glBegin(GL_QUADS) unless a batch is already open.
+bool openQuads() {
+    if (gBatchOpen) return false;
+    glBegin(GL_QUADS);
+    return true;
+}
+}  // namespace
+
+void beginBatch() {
+    if (gBatchOpen) return;
+    glBegin(GL_QUADS);
+    gBatchOpen = true;
+}
+
+void endBatch() {
+    if (!gBatchOpen) return;
+    glEnd();
+    gBatchOpen = false;
+}
+
+void boxBetween(const glm::vec3& lo, const glm::vec3& hi) {
+    const bool own = openQuads();
+    boxFaces(glm::min(lo, hi), glm::max(lo, hi));
+    if (own) glEnd();
+}
+
+void boxAt(const glm::vec3& centre, const glm::vec3& size) { boxBetween(centre - 0.5f * size, centre + 0.5f * size); }
+
+void flatRect(float x0, float z0, float x1, float z1, float y, bool down) {
+    const bool own = openQuads();
+    glNormal3f(0.0f, down ? -1.0f : 1.0f, 0.0f);
+    if (down) {  // counter-clockwise seen from below
+        glVertex3f(x0, y, z1); glVertex3f(x0, y, z0); glVertex3f(x1, y, z0); glVertex3f(x1, y, z1);
+    } else {
+        glVertex3f(x0, y, z1); glVertex3f(x1, y, z1); glVertex3f(x1, y, z0); glVertex3f(x0, y, z0);
+    }
+    if (own) glEnd();
+}
+
+void paneXY(float x0, float y0, float x1, float y1, float z) {
+    const bool own = openQuads();
+    glNormal3f(0.0f, 0.0f, 1.0f);
+    glVertex3f(x0, y0, z); glVertex3f(x1, y0, z); glVertex3f(x1, y1, z); glVertex3f(x0, y1, z);
+    if (own) glEnd();
+}
+
+void paneZY(float z0, float y0, float z1, float y1, float x) {
+    const bool own = openQuads();
+    glNormal3f(1.0f, 0.0f, 0.0f);
+    glVertex3f(x, y0, z1); glVertex3f(x, y0, z0); glVertex3f(x, y1, z0); glVertex3f(x, y1, z1);
+    if (own) glEnd();
+}
+
+std::vector<Span2> wallPieces(float x0, float x1, float height, const std::vector<Span2>& openings) {
+    // Cut the wall into horizontal bands at every top and bottom of an
+    // opening; in each band keep the x-ranges no opening covers. A row of
+    // windows then gives one strip under it, one over it and the piers.
+    std::vector<float> cuts = {0.0f, height};
+    for (const Span2& o : openings) {
+        if (o.y0 > 0.0f && o.y0 < height) cuts.push_back(o.y0);
+        if (o.y1 > 0.0f && o.y1 < height) cuts.push_back(o.y1);
+    }
+    std::sort(cuts.begin(), cuts.end());
+    cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+
+    std::vector<Span2> pieces;
+    std::vector<std::pair<float, float>> previous;  // solid x-ranges of the band below
+    size_t previousStart = 0;
+    for (size_t i = 0; i + 1 < cuts.size(); ++i) {
+        const float a = cuts[i], b = cuts[i + 1];
+        std::vector<std::pair<float, float>> holes;  // openings that cover this whole band
+        for (const Span2& o : openings)
+            if (o.y0 <= a + 1e-4f && o.y1 >= b - 1e-4f) holes.push_back({std::max(x0, o.x0), std::min(x1, o.x1)});
+        std::sort(holes.begin(), holes.end());
+        std::vector<std::pair<float, float>> solid;
+        float x = x0;
+        for (const auto& h : holes) {
+            if (h.first > x) solid.push_back({x, h.first});
+            x = std::max(x, h.second);
+        }
+        if (x < x1) solid.push_back({x, x1});
+        if (solid == previous && !solid.empty()) {  // same as the band below: make those pieces taller
+            for (size_t k = 0; k < solid.size(); ++k) pieces[previousStart + k].y1 = b;
+        } else {
+            previousStart = pieces.size();
+            for (const auto& r : solid) pieces.push_back({r.first, a, r.second, b});
+        }
+        previous = solid;
+    }
+    return pieces;
+}
+
+void drawWall(const std::vector<Span2>& pieces, float z0, float z1) {
+    const bool own = openQuads();
+    for (const Span2& p : pieces) boxFaces({p.x0, p.y0, z0}, {p.x1, p.y1, z1});
+    if (own) glEnd();
 }
 
 void wedge() {

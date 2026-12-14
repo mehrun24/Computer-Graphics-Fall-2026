@@ -72,11 +72,10 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     o.floors = 3;
     o.floorHeight = 3.6f;
     o.doorX = 0.5f * o.width - 6.0f;  // near the road side of the façade
-    o.doorOpenDegrees = 55.0f;
+    o.doorOpenDegrees = 80.0f;  // both leaves stand wide open (phase 1: one leaf, 55)
 
     // ---- the gatehouse on the island right of the inbound lane ----
     l.gatehouse.position = {l.gateIsland.centerX(), 0.0f, l.gateIsland.centerZ()};
-    l.gatehouse.barrierOpenDegrees = 80.0f;
 
     // ---- the container yard and its gantry crane (the landmark) ----
     GantryCrane& c = l.crane;
@@ -84,8 +83,6 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     c.span = 17.0f;
     c.legSpacing = 7.0f;
     c.height = 15.0f;
-    c.trolleyX = 0.0f;
-    c.spreaderY = 9.0f;
     c.containerColour = 3;
 
     // Three lanes under the crane, three rows of 40 ft stacks.
@@ -142,7 +139,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     for (float z = kYardFrontZ + 1.0f; z < front - 3.0f; z += 6.0f) {  // dashed centre line
         l.whiteLines.push_back({-0.08f, z, 0.08f, z + 3.0f});
     }
-    l.whiteLines.push_back({0.1f, 45.2f, kRoadHalfWidth - 0.1f, 45.6f});  // stop line before the barrier
+    l.whiteLines.push_back({0.1f, 44.2f, kRoadHalfWidth - 0.1f, 44.6f});  // stop line before the barrier
     for (int i = 0; i < 6; ++i) {                                         // zebra crossing on the sidewalk
         const float z = 38.0f + i * 0.95f;
         l.whiteLines.push_back({l.sidewalk.x0 + 0.1f, z, l.sidewalk.x1 - 0.1f, z + 0.5f});
@@ -191,6 +188,19 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
         {o.position.x + o.doorX + 4.0f, 0.12f, 30.4f, 0.0f, 1.0f},
         {l.gateIsland.centerX(), 0.15f, l.gateIsland.z1 - 1.2f, 0.0f, 1.0f},
     };
+
+    // ---- phase 2 ----
+    // Delivery drone: a loop over the warehouse, the crane, the truck park,
+    // the gate and the office, 16 to 22 m up.
+    l.droneWaypoints = {
+        {-24.0f, 18.0f, -34.0f}, {0.0f, 20.0f, -40.0f},   {24.0f, 22.0f, -12.0f},
+        {20.0f, 19.0f, 24.0f},   {0.0f, 16.0f, 38.0f},    {-24.0f, 18.0f, 22.0f},
+        {-30.0f, 17.0f, -6.0f},
+    };
+    // Two sprinklers on the front lawn, sweeping away from the tower plaza.
+    l.sprinklerNozzles = {{18.0f, 0.4f, 43.0f}, {right - 3.0f, 0.4f, 43.0f}};
+    l.sprinklerYaws = {-90.0f, 200.0f};
+    for (int i = 0; i < 4; ++i) l.flagpoles.push_back({left + 0.2f + 1.8f * i, 31.3f});
 
     l.waterTower.position = {l.towerPlaza.centerX(), 0.0f, l.towerPlaza.centerZ()};
     l.waterTower.legHeight = 10.0f;

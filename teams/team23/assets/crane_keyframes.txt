@@ -1,0 +1,28 @@
+# Gantry-crane keyframes (team23). Read in init() with ctx.assetPath; edit and
+# restart the city to change the motion - no new build is needed.
+#
+#   period  <seconds of one cycle>
+#   trolley <time s> <x in metres along the span, 0 = middle lane>
+#   hoist   <time s> <height of the spreader in metres>
+# Values are eased (3u^2 - 2u^3) between neighbouring keys of the same channel.
+# Lanes are at x = -5.5, 0, +5.5. A spreader at 7.92 m sets the box on a
+# two-high stack; at 11.0 m the box clears every stack.
+
+period 32
+
+trolley  0.0  -5.5
+trolley  1.5  -5.5
+trolley 10.5   5.5
+trolley 17.5   5.5
+trolley 26.5  -5.5
+trolley 32.0  -5.5
+
+hoist  0.0   7.92
+hoist  3.0  11.0
+hoist  9.0  11.0
+hoist 12.0   7.92
+hoist 16.0   7.92
+hoist 19.0  11.0
+hoist 25.0  11.0
+hoist 28.0   7.92
+hoist 32.0   7.92
