@@ -273,7 +273,7 @@ private:
         for (const Placement& p : layout_.flowerBeds) {
             glPushMatrix();
             place(p);
-            props::flowerBed();
+            drawFlowerBed();
             glPopMatrix();
         }
     }

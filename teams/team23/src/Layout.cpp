@@ -57,7 +57,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     l.truckYard = {left, dockEdgeZ, 17.0f, kYardFrontZ};
     l.containerYard = {17.0f, back, right, 4.0f};
     l.truckParking = {kRoadHalfWidth, kYardFrontZ, right, 28.0f};
-    l.officePlaza = {left - 1.0f, 29.0f, -kRoadHalfWidth, 32.0f};
+    l.officePlaza = {left - 1.0f, 29.02f, -kRoadHalfWidth, 32.0f};  // 2 cm off the facade: no shared face
     l.visitorParking = {left - 1.0f, 32.0f, -7.5f, 48.5f};
     l.sidewalk = {-7.5f, 32.0f, -kRoadHalfWidth, front - 0.5f};
     l.gateIsland = {6.0f, 38.0f, 12.0f, 47.0f};

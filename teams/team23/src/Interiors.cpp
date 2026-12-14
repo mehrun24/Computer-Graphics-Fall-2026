@@ -55,7 +55,7 @@ void addForklift(Parts& p, float x, float z, float floorY, int dir, bool loaded)
         add(p, {x + x0, floorY + y0, std::min(Z(z0), Z(z1))}, {x + x1, floorY + y1, std::max(Z(z0), Z(z1))}, c);
     };
     box(-0.55f, 0.2f, -1.2f, 0.55f, 1.0f, 0.6f, palette::brandOrange);    // body
-    box(-0.55f, 0.2f, -1.5f, 0.55f, 1.25f, -1.1f, palette::darkSteel);    // counterweight
+    box(-0.58f, 0.22f, -1.5f, 0.58f, 1.25f, -1.1f, palette::darkSteel);    // counterweight
     box(-0.25f, 1.0f, -0.9f, 0.25f, 1.15f, -0.4f, palette::chairFabric);  // seat
     box(-0.25f, 1.15f, -1.0f, 0.25f, 1.65f, -0.9f, palette::chairFabric); // backrest
     for (int sx = -1; sx <= 1; sx += 2) {                                 // overhead guard posts
@@ -63,7 +63,7 @@ void addForklift(Parts& p, float x, float z, float floorY, int dir, bool loaded)
         box(sx * 0.5f - 0.04f, 1.0f, -1.05f, sx * 0.5f + 0.04f, 2.15f, -0.97f, palette::darkSteel);
         box(sx * 0.35f - 0.06f, 0.1f, 0.65f, sx * 0.35f + 0.06f, 2.4f, 0.77f, palette::darkSteel);  // mast
         box(sx * 0.3f - 0.06f, 0.05f, 0.8f, sx * 0.3f + 0.06f, 0.1f, 2.0f, palette::steel);         // forks
-        for (const float zw : {0.35f, -1.05f})                                                       // wheels
+        for (const float zw : {0.3f, -1.05f})                                                       // wheels
             box(sx * 0.6f - 0.12f, 0.0f, zw - 0.25f, sx * 0.6f + 0.12f, 0.5f, zw + 0.25f, palette::rubber);
     }
     box(-0.55f, 2.15f, -1.05f, 0.55f, 2.22f, 0.43f, palette::darkSteel);  // guard roof
@@ -143,8 +143,9 @@ Parts warehouseInterior(const Warehouse& w) {
                     palette::rackBlue);
         }
         for (const float y : kBeamLevels) {
-            add(p, {kRackX0, F + y - 0.14f, z1 - 0.08f}, {kRackX1, F + y, z1}, palette::rackOrange);
-            add(p, {kRackX0, F + y - 0.14f, z0}, {kRackX1, F + y, z0 + 0.08f}, palette::rackOrange);
+            // Beams stand 2 cm proud of the uprights so their faces never share a plane.
+            add(p, {kRackX0 - 0.02f, F + y - 0.14f, z1 - 0.08f}, {kRackX1 + 0.02f, F + y, z1 + 0.02f}, palette::rackOrange);
+            add(p, {kRackX0 - 0.02f, F + y - 0.14f, z0 - 0.02f}, {kRackX1 + 0.02f, F + y, z0 + 0.08f}, palette::rackOrange);
         }
         // Pallet loads: one or two sides, three levels, about 3 in 4 slots full.
         const int sides = row.doubleSided ? 2 : 1;
@@ -214,7 +215,7 @@ Parts warehouseInterior(const Warehouse& w) {
         add(p, {kShipX0, F + kShipHead, z}, {kShipX1 - T, F + kShipTop, z + T}, wall);
     }
     for (const float z : {kShipZ0, kShipZ1 - 0.1f, kShipDoorZ1})  // posts at the corners and by the door
-        add(p, {kShipX1 - 0.15f, F, z}, {kShipX1, F + kShipTop, z + 0.1f}, palette::frame);
+        add(p, {kShipX1 - 0.15f, F, z - 0.03f}, {kShipX1 + 0.02f, F + kShipTop - 0.01f, z + 0.13f}, palette::frame);
     add(p, {kShipX0, F + kShipTop, kShipZ0}, {kShipX1, F + kShipTop + 0.15f, kShipZ1}, palette::ceiling);  // roof
     addSolid(p, {kShipX1 - T, F, kShipDoorZ1}, {kShipX1, F + kShipTop, kShipZ1});                     // the glazing is solid too
     addSolid(p, {kShipX0, F, kShipZ0}, {kShipX1, F + kShipTop, kShipZ0 + T});
@@ -244,7 +245,7 @@ Parts warehouseInterior(const Warehouse& w) {
 
 void drawWarehouseInteriorDetails(const Warehouse& w) {
     const float F = w.platformHeight, W = w.width, D = w.depth, T = kWarehouseWallT;
-    const float y = F + 0.005f;
+    const float y = F + 0.01f;  // layers 5 to 20 mm apart, so the depth buffer can tell them apart
     beginBatch();
     paint(palette::floorConcrete);  // polished concrete floor
     flatRect(-0.5f * W + T, -0.5f * D + T, 0.5f * W - T, 0.5f * D - T, y);
@@ -254,19 +255,19 @@ void drawWarehouseInteriorDetails(const Warehouse& w) {
     paint(palette::markingYellow);
     for (int i = 0; i < static_cast<int>(w.bays.size()); ++i) {
         const float cx = bayCenterX(w, i);
-        for (const float x : {cx - 1.8f, cx + 1.8f}) flatRect(x - 0.06f, 0.5f * D - 8.0f, x + 0.06f, 0.5f * D - T, y + 0.004f);
+        for (const float x : {cx - 1.8f, cx + 1.8f}) flatRect(x - 0.06f, 0.5f * D - 8.0f, x + 0.06f, 0.5f * D - T, y + 0.015f);
     }
     for (int r = 0; r < 3; ++r) {
         const float z = kRackRows[r].zCentre + 0.5f * kRackRows[r].depth + 0.25f;
-        flatRect(kRackX0, z, kRackX1, z + 0.1f, y + 0.004f);
+        flatRect(kRackX0, z, kRackX1, z + 0.1f, y + 0.015f);
     }
     paint(palette::safetyGreen);
     const float px = warehousePersonnelDoorX(w);
-    flatRect(px - 0.8f, -0.5f * D + T, px + 0.8f, 0.5f * D - T, y + 0.003f);
+    flatRect(px - 0.8f, -0.5f * D + T, px + 0.8f, 0.5f * D - T, y + 0.01f);
     paint(palette::white);
     for (int k = 0; k < 10; ++k) {  // walking-figure dashes along the walkway
         const float z = -0.5f * D + 1.5f + 2.6f * k;
-        flatRect(px - 0.08f, z, px + 0.08f, z + 1.2f, y + 0.006f);
+        flatRect(px - 0.08f, z, px + 0.08f, z + 1.2f, y + 0.02f);
     }
     endBatch();
 
@@ -279,14 +280,14 @@ void drawWarehouseInteriorDetails(const Warehouse& w) {
             boxBetween({x - 0.5f, w.wallHeight - 1.75f, z - 0.5f}, {x + 0.5f, w.wallHeight - 1.6f, z + 0.5f});
             glowOn(palette::lightPanel, 0.8f);
             paint(palette::lightPanel);
-            flatRect(x - 0.45f, z - 0.45f, x + 0.45f, z + 0.45f, w.wallHeight - 1.755f, true);
+            flatRect(x - 0.45f, z - 0.45f, x + 0.45f, z + 0.45f, w.wallHeight - 1.77f, true);
             glowOff();
         }
     }
     // Glowing screens in the shipping office.
     glowOn(palette::screenGlow, 0.7f);
     paint(palette::screenGlow);
-    for (const float z : {kShipZ0 + 2.3f, kShipZ0 + 3.5f}) paneZY(z - 0.27f, F + 0.88f, z + 0.27f, F + 1.17f, kShipX0 + 0.205f);
+    for (const float z : {kShipZ0 + 2.3f, kShipZ0 + 3.5f}) paneZY(z - 0.27f, F + 0.88f, z + 0.27f, F + 1.17f, kShipX0 + 0.215f);
     glowOff();
 }
 
@@ -459,7 +460,7 @@ void drawOfficeInteriorDetails(const Office& o) {
     paint(palette::terrazzo);  // floor finishes
     flatRect(xi0, zi0, xi1, zi1, 0.03f);
     for (int storey = 1; storey < o.floors; ++storey) {
-        const float y = fh * storey + 0.005f;
+        const float y = fh * storey + 0.015f;
         paint(storey == 1 ? palette::carpet : palette::parquet);
         flatRect(s.x1, zi0, xi1, zi1, y);
         flatRect(s.x0, s.zB1, s.x1, zi1, y);
@@ -469,7 +470,7 @@ void drawOfficeInteriorDetails(const Office& o) {
     glowOn(palette::lightPanel, 0.6f);
     paint(palette::lightPanel);
     for (int storey = 0; storey < o.floors; ++storey) {
-        const float y = fh * (storey + 1) - kSlabT - 0.005f;
+        const float y = fh * (storey + 1) - kSlabT - 0.02f;
         for (const float x : {-5.5f, 0.5f, 6.5f})
             for (const float z : {-3.5f, 3.0f}) flatRect(x - 0.6f, z - 0.6f, x + 0.6f, z + 0.6f, y, true);
     }
@@ -480,10 +481,10 @@ void drawOfficeInteriorDetails(const Office& o) {
     const float y2 = 2.0f * fh;
     for (int k = 0; k < 3; ++k) {
         const float x = -5.0f + 2.5f * k;
-        paneXY(x - 1.05f, y2 + 1.25f, x + 1.05f, y2 + 2.35f, zi0 + 0.065f);
+        paneXY(x - 1.05f, y2 + 1.25f, x + 1.05f, y2 + 2.35f, zi0 + 0.075f);
     }
     glPushMatrix();  // the video wall faces -x: turn a +x pane round
-    glTranslatef(xi1 - 0.065f, 0.0f, 0.0f);
+    glTranslatef(xi1 - 0.075f, 0.0f, 0.0f);
     glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
     paneZY(-1.45f, y2 + 1.05f, 1.45f, y2 + 2.55f, 0.0f);
     glPopMatrix();
@@ -553,7 +554,7 @@ void drawGlass(const Layout& l) {
         glPushMatrix();
         officeLeafMatrix(o, side);
         const float a = side < 0 ? o.doorX - kOfficeDoorLeaf : o.doorX;
-        paneXY(a + 0.08f, 0.12f, a + kOfficeDoorLeaf - 0.08f, kOfficeDoorHeight - 0.08f, 0.5f * o.depth + 0.085f);
+        paneXY(a + 0.08f, 0.26f, a + kOfficeDoorLeaf - 0.08f, kOfficeDoorHeight - 0.08f, 0.5f * o.depth + 0.085f);
         glPopMatrix();
     }
     // The meeting-room partition on the top floor.

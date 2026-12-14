@@ -175,9 +175,30 @@ void drawFenceSegment(float length) {
     paint(palette::darkSteel);  // post
     boxBetween({0.0f, 0.0f, -0.06f}, {0.12f, height, 0.06f});
     for (float y : {0.15f, height - 0.05f})  // bottom and top rails
-        boxBetween({0.0f, y - 0.03f, -0.03f}, {length, y + 0.03f, 0.03f});
+        boxBetween({0.06f, y - 0.03f, -0.03f}, {length, y + 0.03f, 0.03f});  // starts inside the post
     paint(palette::steel);  // mesh panel: one flat pane (culling is off, so both sides show)
-    paneXY(0.12f, 0.2f, length - 0.02f, height - 0.1f, 0.0f);
+    paneXY(0.12f, 0.2f, length - 0.08f, height - 0.1f, 0.0f);
+    endBatch();
+}
+
+// A raised flower bed, 3 x 1.2 m. The SDK's bed scatters its flowers at random
+// and some overlap in the same plane (they flicker), so ours stand on a grid.
+void drawFlowerBed() {
+    const Rgb flowers[] = {{0.95f, 0.30f, 0.35f}, {1.0f, 0.78f, 0.20f}, {0.65f, 0.40f, 0.90f},
+                           {1.0f, 1.0f, 0.96f},   {1.0f, 0.55f, 0.20f}, {0.40f, 0.60f, 1.0f}};
+    beginBatch();
+    paint(palette::curb);
+    boxBetween({-1.5f, 0.0f, -0.6f}, {1.5f, 0.4f, 0.6f});
+    paint(palette::hedge);
+    boxBetween({-1.4f, 0.4f, -0.5f}, {1.4f, 0.52f, 0.5f});
+    for (int i = 0; i < 8; ++i) {
+        for (int j = 0; j < 3; ++j) {
+            const float x = -1.17f + 0.335f * i + (j == 1 ? 0.12f : 0.0f), z = -0.32f + 0.32f * j;
+            const float h = 0.12f + 0.03f * static_cast<float>((i + 2 * j) % 3);
+            paint(flowers[(i + 3 * j) % 6]);
+            boxBetween({x - 0.09f, 0.53f, z - 0.09f}, {x + 0.09f, 0.53f + h, z + 0.09f});
+        }
+    }
     endBatch();
 }
 

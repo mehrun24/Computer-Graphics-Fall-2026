@@ -38,6 +38,9 @@ void drawTree();
 // A wrapped pallet of boxes, 1.2 x 1.0 m.
 void drawPallet();
 
+// A raised flower bed, 3 x 1.2 m, with a grid of flowers.
+void drawFlowerBed();
+
 // One fence panel from x = 0 to x = length, with its post at x = 0.
 void drawFenceSegment(float length);
 

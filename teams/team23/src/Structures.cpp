@@ -40,11 +40,11 @@ void drawWarehouseShell(const Warehouse& w) {
     std::vector<Span2> openings;
     for (int i = 0; i < static_cast<int>(w.bays.size()); ++i) {
         const float x = bayCenterX(w, i);
-        openings.push_back({x - 0.5f * kDockDoorWidth, w.platformHeight, x + 0.5f * kDockDoorWidth,
+        openings.push_back({x - 0.5f * kDockDoorWidth, 0.0f, x + 0.5f * kDockDoorWidth,  // down to the ground: the plinth fills below
                             w.platformHeight + kDockDoorHeight});
     }
     const float px = warehousePersonnelDoorX(w);
-    openings.push_back({px - 0.5f * kPersonnelDoorWidth, w.platformHeight, px + 0.5f * kPersonnelDoorWidth,
+    openings.push_back({px - 0.5f * kPersonnelDoorWidth, 0.0f, px + 0.5f * kPersonnelDoorWidth,
                         w.platformHeight + kPersonnelDoorHeight});
     drawWall(wallPieces(-0.5f * W, 0.5f * W, H, openings), 0.5f * D - T, 0.5f * D);  // street wall
 
@@ -84,7 +84,7 @@ void drawWarehouseShell(const Warehouse& w) {
         for (int sz = -1; sz <= 1; sz += 2) {
             glPushMatrix();
             glTranslatef(sx * 0.5f * W, H * 0.5f, sz * 0.5f * D);
-            scaledBox(0.5f, H, 0.5f);
+            scaledBox(0.56f, H + 0.04f, 0.56f);  // a little bigger than the wall ends, so no face is shared
             glPopMatrix();
         }
     }
@@ -97,8 +97,9 @@ void drawWarehouseShell(const Warehouse& w) {
 
     paint(palette::yardConcrete);  // loading dock along the +z wall
     glPushMatrix();
-    glTranslatef(0.0f, 0.5f * w.platformHeight, 0.5f * D + 0.5f * w.platformDepth);
-    scaledBox(W, w.platformHeight, w.platformDepth);
+    // It starts where the plinth ends (5 cm in front of the wall), so the two tops do not overlap.
+    glTranslatef(0.0f, 0.5f * w.platformHeight, 0.5f * D + 0.05f + 0.5f * (w.platformDepth - 0.05f));
+    scaledBox(W, w.platformHeight, w.platformDepth - 0.05f);
     glPopMatrix();
 
     paint(palette::darkSteel);  // canopy over the dock doors
@@ -115,9 +116,9 @@ void drawDockBay(float doorOpen, float lipDegrees, float platformHeight, float p
 
     paint(palette::frame);  // door frame round the hole in the wall: two jambs and a head
     const float jamb = 0.5f * kDockDoorWidth;
-    boxBetween({-jamb - 0.25f, floorY, 0.0f}, {-jamb, floorY + kDockDoorHeight + 0.3f, 0.08f});
-    boxBetween({jamb, floorY, 0.0f}, {jamb + 0.25f, floorY + kDockDoorHeight + 0.3f, 0.08f});
-    boxBetween({-jamb, floorY + kDockDoorHeight, 0.0f}, {jamb, floorY + kDockDoorHeight + 0.3f, 0.08f});
+    boxBetween({-jamb - 0.25f, floorY, 0.0f}, {-jamb, floorY + kDockDoorHeight + 0.25f, 0.08f});
+    boxBetween({jamb, floorY, 0.0f}, {jamb + 0.25f, floorY + kDockDoorHeight + 0.25f, 0.08f});
+    boxBetween({-jamb, floorY + kDockDoorHeight, 0.0f}, {jamb, floorY + kDockDoorHeight + 0.25f, 0.08f});
 
     paint(palette::steel);  // roller door: doorOpen 0 = closed, 1 = rolled up to a 0.6 m drum
     const float doorShown = lerp(kDockDoorHeight, 0.6f, doorOpen);
@@ -129,12 +130,12 @@ void drawDockBay(float doorOpen, float lipDegrees, float platformHeight, float p
     paint(palette::rubber);  // dock shelter: two side curtains and a head curtain
     for (int sx = -1; sx <= 1; sx += 2) {
         glPushMatrix();
-        glTranslatef(sx * 1.75f, floorY + 1.75f, 0.5f * kSealDepth);
+        glTranslatef(sx * 1.75f, floorY + 1.75f, 0.01f + 0.5f * kSealDepth);  // 1 cm off the wall
         scaledBox(0.35f, 3.5f, kSealDepth);
         glPopMatrix();
     }
     glPushMatrix();
-    glTranslatef(0.0f, floorY + 3.6f, 0.5f * kSealDepth);
+    glTranslatef(0.0f, floorY + 3.6f, 0.01f + 0.5f * kSealDepth);
     scaledBox(3.85f, 0.45f, kSealDepth);
     glPopMatrix();
 
@@ -265,7 +266,7 @@ void drawOfficeFloor(const Office& o, int floor) {  // floor frame: y = 0 on the
         for (int j = 0; j < kWindowsPerFacade; ++j) {
             const float x = -0.5f * W + pitch * (static_cast<float>(j) + 0.5f);
             if (floor == 0 && side == 0 && std::fabs(x - o.doorX) < pitch * 0.6f) continue;
-            openings.push_back({x - 1.2f, 1.0f, x + 1.2f, 2.7f});
+            openings.push_back({x - 1.25f, 0.95f, x + 1.25f, 2.75f});  // the hole edges hide inside the frame
         }
         if (floor == 0 && side == 0)
             openings.push_back({o.doorX - kOfficeDoorLeaf, 0.0f, o.doorX + kOfficeDoorLeaf, kOfficeDoorHeight});
@@ -339,9 +340,9 @@ void drawOfficeEntrance(const Office& o) {
         glPushMatrix();
         officeLeafMatrix(o, side);
         const float a = side < 0 ? x0 : x1 - leafWidth;
-        boxBetween({a + 0.02f, 0.0f, z + 0.06f}, {a + 0.08f, leafHeight, z + 0.11f});
-        boxBetween({a + leafWidth - 0.08f, 0.0f, z + 0.06f}, {a + leafWidth - 0.02f, leafHeight, z + 0.11f});
-        boxBetween({a + 0.08f, 0.0f, z + 0.06f}, {a + leafWidth - 0.08f, 0.12f, z + 0.11f});
+        boxBetween({a + 0.02f, 0.14f, z + 0.06f}, {a + 0.08f, leafHeight, z + 0.11f});  // clear of the plaza
+        boxBetween({a + leafWidth - 0.08f, 0.14f, z + 0.06f}, {a + leafWidth - 0.02f, leafHeight, z + 0.11f});
+        boxBetween({a + 0.08f, 0.14f, z + 0.06f}, {a + leafWidth - 0.08f, 0.26f, z + 0.11f});
         boxBetween({a + 0.08f, leafHeight - 0.08f, z + 0.06f}, {a + leafWidth - 0.08f, leafHeight, z + 0.11f});
         glPopMatrix();
     }
