@@ -160,7 +160,7 @@ void drawDockBay(float doorOpen, float lipDegrees, float platformHeight, float p
     glRotatef(lipDegrees, 1.0f, 0.0f, 0.0f);      // R = Rx(lip)
     glTranslatef(-hinge.x, -hinge.y, -hinge.z);  // T(-p)
     glTranslatef(0.0f, floorY - 0.1f, platformDepth);  // resting place: hinge edge on the dock edge
-    glScalef(2.0f, 0.1f, 0.45f);
+    glScalef(2.0f, 0.1f, kLipLength);
     wedge();
     glPopMatrix();
 

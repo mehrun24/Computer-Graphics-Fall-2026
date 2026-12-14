@@ -5,6 +5,8 @@
 #include <fstream>
 #include <sstream>
 
+#include "Fixtures.h"
+
 namespace team23 {
 
 namespace {
@@ -115,7 +117,7 @@ constexpr float kLipUpEnd = 25.0f;      // lip back to hanging
 constexpr float kDoorDownEnd = 27.0f;   // door closes
 constexpr float kDriveOffEnd = 34.0f;   // truck pulls away
 constexpr float kDockingCycle = 40.0f;  // then waits for the next one
-constexpr float kLipHanging = 70.0f, kLipOnTrailer = -5.0f;
+constexpr float kLipHanging = 70.0f, kLipOnTrailer = kLipOnTrailerDegrees;
 constexpr float kWheelRadius = 0.5f;
 
 // 0 before a, 1 after b, eased in between.

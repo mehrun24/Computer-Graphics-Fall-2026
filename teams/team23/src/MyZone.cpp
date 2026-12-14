@@ -196,7 +196,7 @@ public:
     SensorZone truckPathZone() const {
         const Warehouse& w = layout_.warehouse;
         const float x = w.position.x + bayCenterX(w, layout_.animatedBay);
-        const float dock = w.position.z + 0.5f * w.depth + w.platformDepth + 0.05f;
+        const float dock = w.position.z + 0.5f * w.depth + w.platformDepth + kDockGap;
         const float rear = dock + docking_.truckOffset(), half = 0.5f * kTruckWidth + 0.6f;
         const float z0 = docking_.reversing() ? std::max(dock, rear - 3.0f) : rear;
         const float z1 = rear + kTruckLength + (docking_.reversing() ? 0.0f : 3.0f);
@@ -292,7 +292,7 @@ private:
             glPushMatrix();
             glTranslatef(t.x, 0.0f, t.z);
             glRotatef(t.yawDegrees, 0.0f, 1.0f, 0.0f);
-            drawTruck(palette::containers[t.colour]);
+            drawTruck(palette::containers[t.colour], 0.0f, t.atDock);
             glPopMatrix();
         }
         for (const VehicleSlot& c : layout_.cars) {
@@ -366,8 +366,9 @@ private:
         drawAnimatedDockBay(w, bay, docking_.doorOpen(), docking_.lipDegrees());
         glPushMatrix();  // the truck that docks there
         glTranslatef(w.position.x + bayCenterX(w, bay), 0.0f,
-                     w.position.z + 0.5f * w.depth + w.platformDepth + 0.05f + docking_.truckOffset());
-        drawTruck(palette::containers[3], docking_.wheelDegrees());
+                     w.position.z + 0.5f * w.depth + w.platformDepth + kDockGap + docking_.truckOffset());
+        // Rear doors open while the leveller is down (loading).
+        drawTruck(palette::containers[3], docking_.wheelDegrees(), docking_.lipDegrees() < 30.0f);
         glPopMatrix();
 
         drawBarrierBoom(layout_.gatehouse, barrier_.angleDegrees());

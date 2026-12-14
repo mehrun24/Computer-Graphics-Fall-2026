@@ -92,7 +92,7 @@ void warehouse(Collector& c, const Layout& l) {
     // The docking truck at bay 5 is 16.6 m long and moves 12.5 m, so the 4.1 m
     // of lane between those is under some part of it all the time: solid.
     // The rest of the lane is free; the truck stops for anyone in its path.
-    const float bx = o.x + bayCenterX(w, l.animatedBay), dock = zr1 + 0.05f;
+    const float bx = o.x + bayCenterX(w, l.animatedBay), dock = zr1 + kDockGap;
     c.add({bx - 0.5f * kTruckWidth, 0.0f, dock + DockingMotion::kApproachDistance},
           {bx + 0.5f * kTruckWidth, 4.0f, dock + kTruckLength});
 }

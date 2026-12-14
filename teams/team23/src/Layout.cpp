@@ -49,7 +49,8 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     w.platformHeight = 1.2f;
     w.bayPitch = 8.5f;
     // Bays 2 and 5 are free: their lips hang down in front of the dock.
-    w.bays = {{true, -5.0f}, {true, -5.0f}, {false, 70.0f}, {true, -5.0f}, {true, -5.0f}, {false, 70.0f}};
+    const float on = kLipOnTrailerDegrees;  // lip resting on a trailer
+    w.bays = {{true, on}, {true, on}, {false, 70.0f}, {true, on}, {true, on}, {false, 70.0f}};
     const float dockEdgeZ = warehouseFront + w.platformDepth;
 
     // ---- ground areas ----
@@ -106,7 +107,7 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     // ---- trucks: four at the docks, one turning in the yard, three parked ----
     for (int i = 0; i < static_cast<int>(w.bays.size()); ++i) {
         if (w.bays[i].truckDocked) {
-            l.trucks.push_back({w.position.x + bayCenterX(w, i), dockEdgeZ + 0.05f, 0.0f, i % 3});
+            l.trucks.push_back({w.position.x + bayCenterX(w, i), dockEdgeZ + kDockGap, 0.0f, i % 3, true});
         }
     }
     l.trucks.push_back({-14.0f, 3.5f, 90.0f, 1});

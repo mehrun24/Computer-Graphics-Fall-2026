@@ -38,6 +38,7 @@ struct VehicleSlot {
     float x, z;
     float yawDegrees;
     int colour;
+    bool atDock = false;  // backed onto a dock: rear doors open
 };
 
 struct DockBay {

@@ -1,5 +1,7 @@
 #include "Fixtures.h"
 
+#include <algorithm>
+
 #include "Geometry.h"
 
 namespace team23 {
@@ -60,7 +62,7 @@ void drawContainer(float length, const Rgb& colour) {
     endBatch();
 }
 
-void drawTruck(const Rgb& cab, float wheelDegrees) {
+void drawTruck(const Rgb& cab, float wheelDegrees, bool rearOpen) {
     constexpr float trailerLength = 13.6f, trailerHeight = 2.7f;
 
     beginBatch();  // the six body boxes go out as one batch
@@ -81,6 +83,18 @@ void drawTruck(const Rgb& cab, float wheelDegrees) {
 
     paint(palette::darkSteel);  // front bumper
     boxAt({0.0f, 0.85f, 16.5f}, {2.45f, 0.4f, 0.2f});
+
+    if (rearOpen) {
+        paint(palette::darkSteel);  // the open load space, just behind the rear frame
+        boxBetween({-0.5f * kTruckWidth + 0.08f, kTrailerFloor, -0.012f},
+                   {0.5f * kTruckWidth - 0.08f, kTrailerFloor + trailerHeight - 0.1f, -0.004f});
+        paint(palette::white);  // both doors swung round flat against the sides
+        for (int sx = -1; sx <= 1; sx += 2) {
+            const float x0 = sx * (0.5f * kTruckWidth + 0.005f), x1 = sx * (0.5f * kTruckWidth + 0.045f);
+            boxBetween({std::min(x0, x1), kTrailerFloor + 0.05f, 0.01f},
+                       {std::max(x0, x1), kTrailerFloor + trailerHeight - 0.05f, 0.5f * kTruckWidth - 0.05f});
+        }
+    }
     endBatch();
 
     paint(palette::rubber);  // wheels: three trailer axles, drive axle, steer axle
