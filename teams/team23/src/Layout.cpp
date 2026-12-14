@@ -62,8 +62,8 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     l.visitorParking = {left - 1.0f, 32.0f, -7.5f, 48.5f};
     l.sidewalk = {-7.5f, 32.0f, -kRoadHalfWidth, front - 0.5f};
     l.gateIsland = {6.0f, 38.0f, 12.0f, 47.0f};
-    l.lawnPath = {12.0f, 33.5f, right, 35.5f};
-    l.towerPlaza = {right - 15.0f, 37.0f, right - 5.0f, 45.0f};
+    l.lawnPath = {12.0f, 31.0f, right, 33.0f};
+    l.towerPlaza = {right - 16.0f, 37.0f, right - 8.0f, 45.0f};
 
     // ---- the office block between the yard and the visitor car park ----
     Office& o = l.office;
@@ -113,17 +113,17 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     l.trucks.push_back({-14.0f, 3.5f, 90.0f, 1});
     const float firstTruckStall = kRoadHalfWidth + 5.5f;
     addStallLines(l, firstTruckStall, 5, kTruckStallPitch, kYardFrontZ + 1.0f, 27.0f, true);
-    for (int stall : {0, 2, 3}) {
+    for (int stall : {1, 2}) {
         const float x = firstTruckStall + kTruckStallPitch * (static_cast<float>(stall) + 0.5f);
         l.trucks.push_back({x, kYardFrontZ + 1.5f, 0.0f, stall});
     }
 
     // ---- visitor car park: two rows facing the aisle ----
     const float stallsX0 = left - 0.5f;
-    addStallLines(l, stallsX0, 9, kStallWidth, 32.5f, 37.5f, false);
+    addStallLines(l, stallsX0, 5, kStallWidth, 32.5f, 37.5f, false);
     addStallLines(l, stallsX0, 9, kStallWidth, 43.5f, 48.5f, false);
     auto stallX = [&](int i) { return stallsX0 + kStallWidth * (static_cast<float>(i) + 0.5f); };
-    const int rowA[] = {0, 1, 4, 6, 7};
+    const int rowA[] = {0, 3};
     const int rowB[] = {1, 2, 5, 8};
     int carColour = 0;
     for (int i : rowA) l.cars.push_back({stallX(i), 35.0f, 180.0f, carColour++ % palette::kCarColours});
@@ -181,14 +181,14 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     }
 
     l.benches = {
-        {-30.0f, 0.12f, 30.6f, 180.0f, 1.0f}, {-24.0f, 0.12f, 30.6f, 180.0f, 1.0f},
-        {20.0f, 0.0f, 36.6f, 180.0f, 1.0f},   {right - 4.0f, 0.0f, 36.6f, 180.0f, 1.0f},
-    };
+        //{-30.0f, 0.12f, 30.6f, 180.0f, 1.0f}, {-24.0f, 0.12f, 30.6f, 180.0f, 1.0f},
+        {20.0f, 0.0f, 33.6f, 180.0f, 1.0f},   {right - 8.0f, 0.0f, 33.6f, 180.0f, 1.0f},
+    };/*
     l.flowerBeds = {
         {o.position.x + o.doorX - 4.0f, 0.12f, 30.4f, 0.0f, 1.0f},
         {o.position.x + o.doorX + 4.0f, 0.12f, 30.4f, 0.0f, 1.0f},
         {l.gateIsland.centerX(), 0.15f, l.gateIsland.z1 - 1.2f, 0.0f, 1.0f},
-    };
+    };*/
 
     // ---- phase 2 ----
     // Delivery drone: a loop over the warehouse, the crane, the truck park,
@@ -199,8 +199,8 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
         {-30.0f, 17.0f, -6.0f},
     };
     // Two sprinklers on the front lawn, sweeping away from the tower plaza.
-    l.sprinklerNozzles = {{18.0f, 0.4f, 43.0f}, {right - 3.0f, 0.4f, 43.0f}};
-    l.sprinklerYaws = {-90.0f, 200.0f};
+    l.sprinklerNozzles = {{right - 23.0f, 0.4f, 39.0f}, {right - 6.0f, 0.4f, 39.0f}};
+    l.sprinklerYaws = {45.0f, 45.0f};
     for (int i = 0; i < 4; ++i) l.flagpoles.push_back({left + 0.2f + 1.8f * i, 31.3f});
 
     l.waterTower.position = {l.towerPlaza.centerX(), 0.0f, l.towerPlaza.centerZ()};
