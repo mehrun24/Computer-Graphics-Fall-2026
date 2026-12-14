@@ -47,9 +47,11 @@ public:
         elapsed_ = 0.0f;
     }
     // The same with a new duration (a safety sensor opens faster than a key).
+    // The current value is read before the duration changes, so the part
+    // goes on from exactly where it is.
     void startTowards(float target, float duration) {
-        duration_ = duration;
         from_ = value();
+        duration_ = duration;
         to_ = target;
         elapsed_ = 0.0f;
     }

@@ -142,7 +142,12 @@ void DockingMotion::update(float dt, bool pathBlocked, bool atDoor) {
     // Door sensor: roll up fast, stay up a moment after the visitor has gone.
     sensorHold_ = atDoor ? kSensorHoldSeconds : std::max(0.0f, sensorHold_ - dt);
     const float want = sensorHold_ > 0.0f ? 1.0f : 0.0f;
-    if (want != sensorDoor_.target()) sensorDoor_.startTowards(want, want > 0.0f ? kSensorOpenSeconds : 2.0f);
+    if (want != sensorDoor_.target()) {
+        // Go on from where the door is now (it may be half up in the cycle).
+        sensorDoor_.jumpTo(doorOpen());
+        const float full = want > 0.0f ? kSensorOpenSeconds : 2.0f;  // seconds for the whole way
+        sensorDoor_.startTowards(want, std::max(0.2f, full * std::fabs(want - sensorDoor_.value())));
+    }
     sensorDoor_.update(dt);
 }
 
@@ -172,7 +177,12 @@ void BarrierMotion::update(float dt, bool someoneThere) {
     hold_ = someoneThere ? kHoldSeconds : std::max(0.0f, hold_ - dt);
     const bool sensor = hold_ > 0.0f;
     const float want = (manualOpen_ || sensor) ? kOpenDegrees : 0.0f;
-    if (want != boom_.target()) boom_.startTowards(want, sensor && want > 0.0f ? kSensorSeconds : kSeconds);
+    if (want != boom_.target()) {
+        // From the boom's current angle, in the time the remaining turn needs.
+        const float full = sensor && want > 0.0f ? kSensorSeconds : kSeconds;
+        const float part = std::fabs(want - boom_.value()) / kOpenDegrees;
+        boom_.startTowards(want, std::max(0.2f, full * part));
+    }
     boom_.update(dt);
 }
 
