@@ -37,6 +37,8 @@ public:
 
     // Inverse of the arc-length table: the u that lies s metres along the path.
     float parameterAtDistance(float s) const;
+    // The other way round: how many metres along the path u is.
+    float distanceAtParameter(float u) const;
 
     void drawCurve(int stepsPerSegment) const;  // GL_LINE_STRIP
     void drawControlPolygon() const;            // control points and their polygon

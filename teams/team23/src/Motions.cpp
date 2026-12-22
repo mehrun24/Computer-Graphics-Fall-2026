@@ -349,7 +349,7 @@ void DroneFlight::update(float dt) {
         // Equal steps in t: one segment takes as long as the average segment at cruise speed.
         const float segmentsPerSecond = kCruiseSpeed * path_.segmentCount() / path_.length();
         parameter_ = std::fmod(parameter_ + segmentsPerSecond * dt, static_cast<float>(path_.segmentCount()));
-        distance_ = 0.0f;
+        distance_ = path_.distanceAtParameter(parameter_);  // so K goes on from here, not from the start
     }
     rotor_ = std::fmod(rotor_ + kRotorDegreesPerSecond * dt, 360.0f);
     place();

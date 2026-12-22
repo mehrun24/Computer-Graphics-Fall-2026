@@ -88,6 +88,17 @@ float BezierPath::parameterAtDistance(float s) const {
     return (static_cast<float>(k - 1) + f) / kSamplesPerSegment;
 }
 
+float BezierPath::distanceAtParameter(float u) const {
+    if (arcLength_.size() < 2) return 0.0f;
+    int seg;
+    float t;
+    locate(u, seg, t);
+    // The table step that holds u, then interpolate inside it (as parameterAtDistance does).
+    const float x = (static_cast<float>(seg) + t) * kSamplesPerSegment;
+    const int k = std::min(static_cast<int>(x), static_cast<int>(arcLength_.size()) - 2);
+    return arcLength_[k] + (arcLength_[k + 1] - arcLength_[k]) * (x - static_cast<float>(k));
+}
+
 void BezierPath::drawCurve(int stepsPerSegment) const {
     const int steps = stepsPerSegment * segmentCount();
     glBegin(GL_LINE_STRIP);
