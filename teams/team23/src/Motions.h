@@ -36,6 +36,7 @@ public:
     int keyCount() const { return trolley_.size() + hoist_.size(); }
 
 private:
+    float hoistAt(float time) const;
     void settleIntoCycle();
     void swing(float dt, float acceleration);
     void standOnStack(float dt, float height, float reach);

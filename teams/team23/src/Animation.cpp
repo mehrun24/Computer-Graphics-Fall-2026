@@ -60,6 +60,12 @@ float KeyframeTrack::cruiseAt(float time, float accel, float brake) const {
     return keys_.back().value;
 }
 
+bool KeyframeTrack::fallingAt(float time) const {
+    for (size_t i = 1; i < keys_.size(); ++i)
+        if (time <= keys_[i].time) return time > keys_[i - 1].time && keys_[i].value < keys_[i - 1].value;
+    return false;
+}
+
 float KeyframeTrack::cruiseRate(float time, float accel, float brake) const {
     for (size_t i = 1; i < keys_.size(); ++i) {
         const Key& a = keys_[i - 1];

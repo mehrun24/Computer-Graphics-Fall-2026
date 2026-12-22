@@ -26,7 +26,10 @@ public:
     // The same keys and times, but each move speeds up, runs at a constant speed
     // and slows down. accel and brake (units per s^2) are averages over each ramp:
     // the acceleration itself rises from zero and returns to it without a corner.
+    // With an infinite brake a move keeps its speed right up to the key.
     float cruiseAt(float time, float accel, float brake) const;
+    // True while the value goes down between the two keys around time.
+    bool fallingAt(float time) const;
     // The average rate of the ramp nearest to time, as cruiseAt used it; 0 at a stop.
     float cruiseRate(float time, float accel, float brake) const;
     bool empty() const { return keys_.empty(); }
