@@ -612,7 +612,7 @@ void drawGantryCrane(const GantryCrane& c) {
     glPopMatrix();
 }
 
-void drawCraneTrolley(const GantryCrane& c, float trolleyX, float spreaderY, float swayDegrees) {
+void drawCraneTrolley(const GantryCrane& c, float trolleyX, float loadX, float loadY, float tiltDegrees) {
     const float H = c.height;
     const float ropeTop = H + 1.0f;  // the ropes leave the trolley here (trolley frame)
 
@@ -634,35 +634,34 @@ void drawCraneTrolley(const GantryCrane& c, float trolleyX, float spreaderY, flo
     scaledBox(1.6f, 1.8f, 1.8f);
     glPopMatrix();
 
-    // The hanging load swings about the point where the ropes leave the trolley.
-    const glm::vec3 swingPivot(0.0f, ropeTop, 0.0f);
-    glPushMatrix();
-    glTranslatef(swingPivot.x, swingPivot.y, swingPivot.z);     // T(p)
-    glRotatef(swayDegrees, 0.0f, 0.0f, 1.0f);                   // R = Rz(sway)
-    glTranslatef(-swingPivot.x, -swingPivot.y, -swingPivot.z);  // T(-p)
-
-    paint(palette::rubber);  // four hoist ropes, as long as the hoist has paid out
-    const float ropeBottom = spreaderY + 0.15f;
-    for (int sx = -1; sx <= 1; sx += 2) {
-        for (int sz = -1; sz <= 1; sz += 2) {
-            glPushMatrix();
-            glTranslatef(sx * 0.8f, 0.5f * (ropeTop + ropeBottom), sz * 4.5f);
-            scaledBox(0.06f, ropeTop - ropeBottom, 0.06f);
-            glPopMatrix();
-        }
-    }
-
-    glPushMatrix();  // level 3, joint 2: the hoist lowers / lifts the spreader (y)
-    glTranslatef(0.0f, spreaderY, 0.0f);
-    paint(palette::brandOrange);  // spreader frame
+    glPushMatrix();  // level 3, joint 2: the load, where the hoist and the swing have carried it
+    glTranslatef(loadX - trolleyX, loadY, 0.0f);
+    glRotatef(tiltDegrees, 0.0f, 0.0f, 1.0f);  // flat on a stack, tilted while it hangs or lands
+    paint(palette::brandOrange);               // spreader frame
     scaledBox(2.5f, 0.3f, kContainer40ft + 0.1f);
     glPushMatrix();  // the container it is carrying
     glTranslatef(0.0f, -0.15f - kContainerHeight, 0.0f);
     drawContainer(kContainer40ft, palette::containers[c.containerColour]);
     glPopMatrix();
-    glPopMatrix();  // hoist
+    glPopMatrix();  // load
 
-    glPopMatrix();  // swing
+    // Four hoist ropes, each from the trolley to its own corner of the spreader.
+    paint(palette::rubber);
+    const float tilt = tiltDegrees / kRadToDeg;
+    for (int sx = -1; sx <= 1; sx += 2) {
+        const float topX = sx * 0.8f;
+        const float endX = loadX - trolleyX + topX * std::cos(tilt) - 0.15f * std::sin(tilt);
+        const float endY = loadY + topX * std::sin(tilt) + 0.15f * std::cos(tilt);
+        const float dx = endX - topX, dy = ropeTop - endY;
+        for (int sz = -1; sz <= 1; sz += 2) {
+            glPushMatrix();
+            glTranslatef(0.5f * (topX + endX), 0.5f * (ropeTop + endY), sz * 4.5f);
+            glRotatef(std::atan2(dx, dy) * kRadToDeg, 0.0f, 0.0f, 1.0f);
+            scaledBox(0.06f, std::sqrt(dx * dx + dy * dy), 0.06f);
+            glPopMatrix();
+        }
+    }
+
     glPopMatrix();  // trolley
     glPopMatrix();  // crane
 }

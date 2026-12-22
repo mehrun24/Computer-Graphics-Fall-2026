@@ -19,19 +19,50 @@ constexpr float kRadToDeg = 57.2957795f;
 namespace {
 constexpr float kRopeTopY = 16.0f;       // where the ropes leave the trolley (crane height + 1 m)
 constexpr float kGravity = 9.81f;
-constexpr float kSwayDamping = 0.9f;     // 1/s
-constexpr float kSeatedMargin = 0.4f;    // metres above the lowest hoist key: the load rests on a stack
+constexpr float kSwayDamping = 0.2f;      // 1/s
+constexpr float kTrolleyAccel = 0.3f;    // m/s^2, average: the trolley speeds up smoothly,
+constexpr float kTrolleyBrake = 0.3f;    // m/s^2, average: runs at a constant speed and brakes
+constexpr float kAccelLimit = 10.0f;     // m/s^2: a stronger ramp (on average) pushes the load only this much
+constexpr float kAccelGain = 1.0f;       // how strongly that push swings the load
+constexpr float kSettleWeight = 0.5f;    // share of its weight a box falls flat with (1: it follows the hoist down)
+constexpr bool kStartWhereItEnds = true;  // the box starts the first cycle where every later one leaves it
+
+// The load in the spreader's own frame.
+constexpr float kHalfBox = 0.5f * kContainerWidth;
+constexpr float kBoxDrop = 0.15f + kContainerHeight;  // spreader centre -> underside of the box
+constexpr float kTouch = 1e-4f;                       // metres: closer than this is contact
+constexpr float kMinLanding = 0.02f;                  // metres of hoist travel over which the ropes go slack
+constexpr float kTaut = 0.002f;                       // metres of lift below which the ropes do not hold the box
+constexpr float kPullRate = 30.0f;                    // 1/s: the ropes turn the box at once ...
+constexpr float kAirRate = 12.0f;                     // ... and what is left of a difference goes in the air
+
+// A box turning about one bottom edge (per unit of mass).
+constexpr float kHalfTall = 0.5f * kContainerHeight;
+constexpr float kEdgeInertia = 4.0f * (kHalfBox * kHalfBox + kHalfTall * kHalfTall) / 3.0f;
+// Going flat it hits the stack with the other edge and rocks on over that one
+// with what is left of its spin (a rigid block keeping its angular momentum).
+constexpr float kRockOver = 1.0f - 2.0f * kHalfBox * kHalfBox / kEdgeInertia;
+constexpr float kRockStop = 0.01f;                    // rad/s: slower than this it lies still
+
+// How far the middle of the underside is raised by a tilt with one edge down.
+float edgeLift(float angle) { return kHalfBox * std::sin(std::fabs(angle)); }
+
+// How far leaning ropes of the same length raise the box; reach = ropes + box,
+// from the pivot to the underside.
+float leanLift(float angle, float reach) { return reach * (1.0f - std::cos(angle)); }
 }  // namespace
 
 void CraneMotion::useDefaultKeyframes() {
     // The same cycle as assets/crane_keyframes.txt: carry a box from lane 0 to lane 2 and back.
     trolley_.clear();
     hoist_.clear();
-    period_ = 32.0f;
-    for (auto [t, v] : {std::pair{0.0f, -5.5f}, {1.5f, -5.5f}, {10.5f, 5.5f}, {17.5f, 5.5f}, {26.5f, -5.5f}, {32.0f, -5.5f}})
+    period_ = 58.85f;
+    for (auto [t, v] : {std::pair{2.0f, -5.5f}, {17.7f, 5.5f}, {20.3f, 5.5f}, {35.2f, 5.5f},
+                        {49.2f, -5.5f}, {58.35f, -5.5f}})
         trolley_.add(t, v);
-    for (auto [t, v] : {std::pair{0.0f, 7.92f}, {3.0f, 11.0f}, {9.0f, 11.0f}, {12.0f, 7.92f}, {16.0f, 7.92f},
-                        {19.0f, 11.0f}, {25.0f, 11.0f}, {28.0f, 7.92f}, {32.0f, 7.92f}})
+    for (auto [t, v] : {std::pair{0.0f, 7.92f}, {5.0f, 11.0f}, {22.7f, 11.0f}, {28.1f, 7.92f},
+                        {30.1f, 7.92f}, {33.6f, 11.0f}, {51.95f, 11.0f}, {57.35f, 7.92f},
+                        {58.85f, 7.92f}})
         hoist_.add(t, v);
 }
 
@@ -71,38 +102,143 @@ bool CraneMotion::loadKeyframes(const std::string& path) {
 
 void CraneMotion::reset() {
     time_ = 0.0f;
-    trolleyX_ = trolley_.valueAt(0.0f);
+    trolleyX_ = trolley_.cruiseAt(0.0f, kTrolleyAccel, kTrolleyBrake);
     spreaderY_ = hoist_.valueAt(0.0f);
     trolleyVelocity_ = 0.0f;
     sway_ = swayVelocity_ = 0.0f;
     seatedY_ = spreaderY_;
     for (float t = 0.0f; t <= period_; t += 0.25f) seatedY_ = std::min(seatedY_, hoist_.valueAt(t));
+    boxTilt_ = tiltOffset_ = tiltVelocity_ = 0.0f;
+    slack_ = landingSlack_ = 0.0f;
+    landingHeight_ = kMinLanding;
+    restX_ = trolleyX_;
+    onStack_ = spreaderY_ - seatedY_ <= kTouch;
+    placeLoad(trolleyX_);
+    if (kStartWhereItEnds) settleIntoCycle();
+}
+
+// Runs whole cycles unseen until one ends where it began. The box then stands at
+// the start exactly where the last landing leaves it, so the cycle has no seam.
+void CraneMotion::settleIntoCycle() {
+    constexpr int kMaxCycles = 30;
+    constexpr float kSameSpot = 0.0005f;  // metres
+    const int steps = std::max(1, static_cast<int>(std::ceil(period_ * 60.0f)));
+    for (int cycle = 0; cycle < kMaxCycles; ++cycle) {
+        const float before = loadX_;
+        time_ = 0.0f;
+        for (int i = 0; i < steps; ++i) update(period_ / steps);
+        if (std::fabs(loadX_ - before) < kSameSpot) break;
+    }
+    time_ = 0.0f;
 }
 
 void CraneMotion::update(float dt) {
     if (dt <= 0.0f) return;
     time_ = std::fmod(time_ + dt, period_);
-    const float x = trolley_.valueAt(time_);
+    const float x = trolley_.cruiseAt(time_, kTrolleyAccel, kTrolleyBrake);
     const float velocity = (x - trolleyX_) / dt;
     const float acceleration = (velocity - trolleyVelocity_) / dt;
     trolleyX_ = x;
     trolleyVelocity_ = velocity;
+    const float previousY = spreaderY_;
     spreaderY_ = hoist_.valueAt(time_);
 
-    // Pendulum of length L hanging from the trolley, pushed by its acceleration:
-    //   theta'' = -(g/L) sin(theta) - c theta' - (a/L) cos(theta)
+    const float height = spreaderY_ - seatedY_;  // of the hoist above its resting height
+    const float reach = std::max(1.0f, kRopeTopY - spreaderY_) + kBoxDrop;
+    if (!onStack_) {
+        // The whole ramp is scaled down, not cut off at the limit, so the push stays smooth.
+        // The acceleration is a difference over two steps: its middle is one step back.
+        const float rate = trolley_.cruiseRate(time_ - dt, kTrolleyAccel, kTrolleyBrake);
+        swing(dt, rate > kAccelLimit ? acceleration * kAccelLimit / rate : acceleration);
+        boxTilt_ = sway_ + tiltOffset_;
+        const float middle = height + leanLift(sway_, reach) - slack_;  // of the underside, above the stack
+        if (middle <= edgeLift(sway_) + kTouch) {
+            // The lower bottom edge touches first and stays where it landed;
+            // the box is not pulled to the middle of the stack.
+            const float side = boxTilt_ < 0.0f ? -1.0f : 1.0f;
+            // The edge met the stack within this step: only as much tilt as the middle leaves room for.
+            boxTilt_ = side * std::min(std::fabs(boxTilt_), std::asin(std::clamp(middle / kHalfBox, 0.0f, 1.0f)));
+            restX_ = trolleyX_ + reach * std::sin(sway_) + side * kHalfBox * (1.0f - std::cos(boxTilt_));
+            // On the way down to flat the ropes go slack by what their lean had raised.
+            landingSlack_ = leanLift(sway_, reach);
+            landingHeight_ = std::max(kMinLanding, height);
+            // The turn starts at the speed the ropes were coming down with, so with all of
+            // its weight the box goes flat as a continuation of the hoist's motion.
+            const float lowering = std::min(0.0f, spreaderY_ - previousY) / dt;
+            tiltVelocity_ = side * std::sqrt(kSettleWeight) * lowering *
+                            (1.0f + landingSlack_ / landingHeight_) / (kHalfBox * std::cos(boxTilt_));
+            onStack_ = true;
+        }
+    } else {
+        standOnStack(dt, height, reach);
+    }
+
+    const float side = boxTilt_ < 0.0f ? -1.0f : 1.0f;
+    placeLoad(onStack_ ? restX_ - side * kHalfBox * (1.0f - std::cos(boxTilt_))
+                       : trolleyX_ + reach * std::sin(sway_));
+}
+
+// Pendulum of length L hanging from the trolley, pushed by its acceleration:
+//   theta'' = -(g/L) sin(theta) - c theta' - (a/L) cos(theta)
+void CraneMotion::swing(float dt, float acceleration) {
     const float length = std::max(1.0f, kRopeTopY - spreaderY_);
+    const float push = acceleration * kAccelGain;
     const float accel = -(kGravity / length) * std::sin(sway_) - kSwayDamping * swayVelocity_ -
-                        (std::clamp(acceleration, -3.0f, 3.0f) / length) * std::cos(sway_);
+                        (push / length) * std::cos(sway_);
     swayVelocity_ += accel * dt;
     sway_ += swayVelocity_ * dt;
+    tiltOffset_ *= std::exp(-kAirRate * dt);
+    slack_ *= std::exp(-kAirRate * dt);
+}
 
-    // A load sitting on a stack cannot swing.
-    if (spreaderY_ < seatedY_ + kSeatedMargin) {
-        const float hold = std::exp(-8.0f * dt);
-        sway_ *= hold;
-        swayVelocity_ *= hold;
+// The box touches the stack: it turns about one bottom edge, down to flat as
+// the hoist lowers, or up from flat as the ropes pull. The ropes lean from the
+// trolley to wherever the box stands, so either the hoist or a trolley driving
+// away raises one side before the other; the box swings once it is free.
+// Where the ropes do not hold it, it falls flat by its own weight: slowly at
+// first, then faster, and it rocks a little when it hits.
+void CraneMotion::standOnStack(float dt, float height, float reach) {
+    const float side = boxTilt_ < 0.0f ? -1.0f : 1.0f;
+    const float x = restX_ - side * kHalfBox * (1.0f - std::cos(boxTilt_));
+    sway_ = std::asin(std::clamp((x - trolleyX_) / reach, -1.0f, 1.0f));
+    slack_ = landingSlack_ * std::max(0.0f, 1.0f - height / landingHeight_);
+    const float lift = std::max(0.0f, height + leanLift(sway_, reach) - slack_);
+    if (lift > edgeLift(sway_) + kTouch) {  // the last edge leaves the stack
+        onStack_ = false;
+        swayVelocity_ = -trolleyVelocity_ / (reach * std::cos(sway_));
+        tiltOffset_ = boxTilt_ - sway_;
+        return;
     }
+    swayVelocity_ = 0.0f;
+    const float target = std::copysign(std::asin(std::min(1.0f, lift / kHalfBox)), sway_);
+    const float before = boxTilt_;
+    const float pull = sway_ < 0.0f ? -1.0f : 1.0f;  // the way the ropes tilt the box
+    if (boxTilt_ != 0.0f || tiltVelocity_ != 0.0f) {
+        const float weight = kSettleWeight * kGravity *
+                             (kHalfBox * std::cos(boxTilt_) - kHalfTall * std::sin(std::fabs(boxTilt_)));
+        tiltVelocity_ -= side * weight / kEdgeInertia * dt;
+        boxTilt_ += tiltVelocity_ * dt;
+        if (boxTilt_ * before < 0.0f) {
+            tiltVelocity_ *= kRockOver;
+            boxTilt_ = tiltVelocity_ * dt;
+            if (std::fabs(tiltVelocity_) < kRockStop) boxTilt_ = tiltVelocity_ = 0.0f;
+        }
+    }
+    if (lift > kTaut && pull * boxTilt_ < pull * target) {  // the ropes are taut and hold it up
+        boxTilt_ = before + (target - before) * (pull * target < pull * before ? 1.0f : 1.0f - std::exp(-kPullRate * dt));
+        tiltVelocity_ = (boxTilt_ - before) / dt;
+    }
+}
+
+// From the middle of the box's underside to the spreader the draw code needs.
+void CraneMotion::placeLoad(float x) {
+    const float reach = std::max(1.0f, kRopeTopY - spreaderY_) + kBoxDrop;
+    const float stackTop = seatedY_ - kBoxDrop;
+    const float hanging = kRopeTopY - reach * std::cos(sway_) - slack_;
+    const float standing = stackTop + edgeLift(boxTilt_);
+    const float y = std::max(hanging, standing);  // never into the stack
+    loadX_ = x - kBoxDrop * std::sin(boxTilt_);
+    loadY_ = y + kBoxDrop * std::cos(boxTilt_);
 }
 
 // ================================================================ docking

@@ -23,9 +23,10 @@ void drawBarrierBoom(const Gatehouse& g, float openDegrees);
 
 // Rail-mounted gantry crane over the container stacks (the landmark).
 // The fixed frame is static; the trolley, hoist and load move:
-// crane -> trolley (joint 1, x) -> [swing] -> hoist (joint 2, y) -> spreader + container.
+// crane -> trolley (joint 1, x) -> load (joint 2: hoist y, swing and tilt) -> container.
+// loadX, loadY: the middle of the spreader in the crane's frame.
 void drawGantryCrane(const GantryCrane& c);
-void drawCraneTrolley(const GantryCrane& c, float trolleyX, float spreaderY, float swayDegrees);
+void drawCraneTrolley(const GantryCrane& c, float trolleyX, float loadX, float loadY, float tiltDegrees);
 
 // Water tower; its tank is a surface of revolution built in init().
 void drawWaterTower(const WaterTower& t, const RevolvedSurface& tank);

@@ -194,9 +194,8 @@ Layout makeLayout(const citylab::PlotInfo& plot) {
     // Delivery drone: a loop over the warehouse, the crane, the truck park,
     // the gate and the office, 16 to 22 m up.
     l.droneWaypoints = {
-        {-24.0f, 18.0f, -34.0f}, {0.0f, 20.0f, -40.0f},   {24.0f, 22.0f, -12.0f},
-        {20.0f, 19.0f, 24.0f},   {0.0f, 16.0f, 38.0f},    {-24.0f, 18.0f, 22.0f},
-        {-30.0f, 17.0f, -6.0f},
+        {-26.0f, 19.0f, 21.0f}, {-25.5f, 20.0f, -18.5f}, {5.5f, 20.0f, -33.0f},
+        {32.0f, 18.0f, -13.0f}, {26.0f, 14.5f, 22.5f}, {-7.0f, 15.0f, 39.0f},
     };
     // Two sprinklers on the front lawn, sweeping away from the tower plaza.
     l.sprinklerNozzles = {{right - 23.0f, 0.4f, 39.0f}, {right - 6.0f, 0.4f, 39.0f}};

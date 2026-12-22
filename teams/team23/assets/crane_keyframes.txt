@@ -4,25 +4,26 @@
 #   period  <seconds of one cycle>
 #   trolley <time s> <x in metres along the span, 0 = middle lane>
 #   hoist   <time s> <height of the spreader in metres>
-# Values are eased (3u^2 - 2u^3) between neighbouring keys of the same channel.
+# hoist is eased (3u^2 - 2u^3) between neighbouring keys. trolley speeds up, runs
+# at a constant speed and brakes (kTrolleyAccel, kTrolleyBrake in Motions.cpp).
 # Lanes are at x = -5.5, 0, +5.5. A spreader at 7.92 m sets the box on a
 # two-high stack; at 11.0 m the box clears every stack.
 
-period 32
+period 58.85
 
-trolley  0.0  -5.5
-trolley  1.5  -5.5
-trolley 10.5   5.5
-trolley 17.5   5.5
-trolley 26.5  -5.5
-trolley 32.0  -5.5
+trolley  2.00  -5.50
+trolley 17.70   5.50
+trolley 20.30   5.50
+trolley 35.20   5.50
+trolley 49.20  -5.50
+trolley 58.35  -5.50
 
-hoist  0.0   7.92
-hoist  3.0  11.0
-hoist  9.0  11.0
-hoist 12.0   7.92
-hoist 16.0   7.92
-hoist 19.0  11.0
-hoist 25.0  11.0
-hoist 28.0   7.92
-hoist 32.0   7.92
+hoist    0.00   7.92
+hoist    5.00  11.00
+hoist   22.70  11.00
+hoist   28.10   7.92
+hoist   30.10   7.92
+hoist   33.60  11.00
+hoist   51.95  11.00
+hoist   57.35   7.92
+hoist   58.85   7.92

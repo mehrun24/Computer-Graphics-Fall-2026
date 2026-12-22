@@ -18,28 +18,43 @@ namespace team23 {
 // Two joints moving at the same time: the trolley runs along the girders and
 // the hoist lifts the spreader with its container. Both follow keyframes read
 // from assets/crane_keyframes.txt. The hanging load swings like a pendulum
-// when the trolley speeds up or slows down (follow-through).
+// when the trolley speeds up or slows down (follow-through). It lands and lifts
+// as it hangs: one bottom edge first, and wherever the swing has carried it.
 class CraneMotion {
 public:
     // Returns false (and keeps the built-in keys) if the file cannot be read.
     bool loadKeyframes(const std::string& path);
     void useDefaultKeyframes();
-    void reset();
+    void reset();  // to the start of the cycle
     void update(float dt);
 
     float trolleyX() const { return trolleyX_; }
-    float spreaderY() const { return spreaderY_; }
-    float swayDegrees() const { return sway_ * 57.2957795f; }
+    float loadX() const { return loadX_; }  // the middle of the spreader, in the crane's frame
+    float loadY() const { return loadY_; }
+    float loadTiltDegrees() const { return boxTilt_ * 57.2957795f; }
     float cycleSeconds() const { return period_; }
     int keyCount() const { return trolley_.size() + hoist_.size(); }
 
 private:
+    void settleIntoCycle();
+    void swing(float dt, float acceleration);
+    void standOnStack(float dt, float height, float reach);
+    void placeLoad(float x);
+
     KeyframeTrack trolley_, hoist_;
     float period_ = 32.0f;
     float time_ = 0.0f;
     float trolleyX_ = 0.0f, spreaderY_ = 0.0f;
     float trolleyVelocity_ = 0.0f;
-    float sway_ = 0.0f, swayVelocity_ = 0.0f;  // radians, radians per second
+    float sway_ = 0.0f, swayVelocity_ = 0.0f;  // of the ropes: radians, radians per second
+    float boxTilt_ = 0.0f;     // radians; equals sway_ while the box hangs free
+    float tiltVelocity_ = 0.0f;  // while it stands on an edge
+    float tiltOffset_ = 0.0f;  // what is left of a tilt that differed when it left the stack
+    bool onStack_ = true;
+    float slack_ = 0.0f;       // metres of rope hanging loose
+    float landingSlack_ = 0.0f, landingHeight_ = 1.0f;  // how the ropes went slack on the last landing
+    float restX_ = 0.0f;       // where the middle of the box stands, or will once it is flat
+    float loadX_ = 0.0f, loadY_ = 0.0f;
     float seatedY_ = 0.0f;  // the lowest hoist key: the load sits on a stack there
 };
 
@@ -106,7 +121,7 @@ private:
 // waypoints), nose along the tangent, banking into the turns.
 class DroneFlight {
 public:
-    static constexpr float kCruiseSpeed = 9.0f;        // metres per second
+    static constexpr float kCruiseSpeed = 6.0f;        // metres per second
     static constexpr float kRotorDegreesPerSecond = 1440.0f;
 
     void build(const std::vector<glm::vec3>& waypoints);

@@ -58,7 +58,7 @@ constexpr float kMarkerX = -15.250f, kMarkerY = 0.743f, kMarkerZ = -17.440f;
 
 // B(0.5) of the drone path's first segment, by hand with de Casteljau
 // (see README.md, phase 2, "Math in Code").
-const glm::vec3 kBezierCheckPoint(-13.125f, 18.9375f, -40.5f);
+const glm::vec3 kBezierCheckPoint(-28.875f, 19.75f, 1.03125f);
 
 constexpr float kSprinklerSweepDegrees = 40.0f;  // half of each sprinkler's arc
 constexpr float kMaxStep = 0.1f;  // seconds: a long stall is taken as several short frames
@@ -359,7 +359,8 @@ private:
 
     // Everything that moves, every frame, from the state the motions keep.
     void drawMovingParts() const {
-        drawCraneTrolley(layout_.crane, crane_.trolleyX(), crane_.spreaderY(), crane_.swayDegrees());
+        drawCraneTrolley(layout_.crane, crane_.trolleyX(), crane_.loadX(), crane_.loadY(),
+                         crane_.loadTiltDegrees());
 
         const Warehouse& w = layout_.warehouse;
         const int bay = layout_.animatedBay;

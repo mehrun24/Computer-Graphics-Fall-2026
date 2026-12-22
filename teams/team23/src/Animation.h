@@ -23,6 +23,12 @@ public:
     void clear() { keys_.clear(); }
     void add(float time, float value);   // keys must come in increasing time
     float valueAt(float time) const;     // eased between the two keys around time
+    // The same keys and times, but each move speeds up, runs at a constant speed
+    // and slows down. accel and brake (units per s^2) are averages over each ramp:
+    // the acceleration itself rises from zero and returns to it without a corner.
+    float cruiseAt(float time, float accel, float brake) const;
+    // The average rate of the ramp nearest to time, as cruiseAt used it; 0 at a stop.
+    float cruiseRate(float time, float accel, float brake) const;
     bool empty() const { return keys_.empty(); }
     float lastTime() const { return keys_.empty() ? 0.0f : keys_.back().time; }
     int size() const { return static_cast<int>(keys_.size()); }
@@ -31,6 +37,10 @@ private:
     struct Key {
         float time, value;
     };
+    struct Cruise {
+        float accel, brake, speed;
+    };
+    static Cruise cruise(float span, float distance, float accel, float brake);
     std::vector<Key> keys_;
 };
 
